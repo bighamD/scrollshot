@@ -1,30 +1,26 @@
 <script setup lang="ts">
 const paths = {
-  book: 'M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14',
-  lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 15v2',
-  add: 'M5 12h14M12 5v14',
-  close: 'M6 6l12 12M6 18 18 6',
-  video: 'M3 5h12v14H3z M15 10l6-4v12l-6-4',
-  scan: 'M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M2 12h20',
-  image: 'M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7M8 8h.1',
-  save: 'M12 3v12m-5-5 5 5 5-5 M4 15v6h16v-6',
-  share: 'M12 15V2m-5 5 5-5 5 5M6 10H3v12h18V10h-3',
-  back: 'M20 12H4m7-7-7 7 7 7',
-  cut: 'M6 2v16h16M2 6h16v16',
-  check: 'M4 12l5 5L20 6',
+  lock: 'M6 11h12v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9zm3 0V7.5a3 3 0 0 1 6 0V11',
+  upload: 'M12 16V4m-5 5 5-5 5 5M4 17v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1',
+  back: 'M15 19l-7-7 7-7',
+  check: 'M5 13l4 4L19 7',
+  minus: 'M5 12h14',
+  plus: 'M5 12h14M12 5v14',
+  alert: 'M12 9v4m0 4h.01M10.3 4.8l-7.2 12.5A2 2 0 0 0 4.8 20h14.4a2 2 0 0 0 1.7-2.7L13.7 4.8a2 2 0 0 0-3.4 0z',
+  reset: 'M4 12a8 8 0 1 0 2.3-5.6L4 8.7M4 4v4.7h4.7',
 }
 defineProps<{ name: keyof typeof paths }>()
 </script>
 <template>
   <svg
-    width="20"
-    height="20"
+    width="18"
+    height="18"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
     stroke-linecap="round"
     stroke-linejoin="round"
-    stroke-width="1.8"
+    stroke-width="2"
     aria-hidden="true"
   >
     <path :d="paths[name]" />
