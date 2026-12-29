@@ -80,7 +80,7 @@ function onDragLeave() {
 
     <template v-else>
       <div class="app-emblem" aria-hidden="true">
-        <img width="52" height="52" src="/mark.svg" alt="" />
+        <img width="56" height="56" src="/icon-192.png" alt="" />
       </div>
       <h1 class="import-title">录屏转长图</h1>
       <p class="import-subtitle">自动对齐重叠画面，跳过转场与重复帧</p>

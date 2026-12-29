@@ -11,7 +11,7 @@ const { processing, progress, name, error, result, start, reset } = useStitch()
     <div v-if="!result" key="home" class="home-shell">
       <header class="topbar">
         <div class="brand">
-          <img width="26" height="26" src="/mark.svg" alt="" />
+          <img width="26" height="26" src="/icon-192.png" alt="" />
           <span>ScrollShot</span>
         </div>
         <div class="privacy-pill">

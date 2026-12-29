@@ -94,11 +94,11 @@ function swPrecachePlugin(): Plugin {
   const staticAssets = [
     './',
     './index.html',
-    './mark.svg',
-    './manifest.webmanifest',
+    './manifest.webmanifest?v=2',
     './icon-192.png',
-    './icon-512.png',
-    './apple-touch-icon.png',
+    './icon-192.png?v=2',
+    './icon-512.png?v=2',
+    './apple-touch-icon.png?v=2',
   ]
   return {
     name: 'scrollshot-sw-precache',

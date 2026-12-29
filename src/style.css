@@ -124,6 +124,7 @@ input:focus-visible {
   width: 26px;
   height: 26px;
   border-radius: 7px;
+  object-fit: cover;
   display: block;
 }
 
@@ -185,11 +186,12 @@ input:focus-visible {
 }
 
 .app-emblem img {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 56px;
+  height: 56px;
+  border-radius: 15px;
+  object-fit: cover;
   display: block;
-  box-shadow: 0 8px 18px rgba(8, 123, 98, 0.26);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
 }
 
 .import-title {
