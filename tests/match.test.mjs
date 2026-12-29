@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  analyze,
   columns,
   displacement,
   plan,
@@ -123,4 +124,163 @@ test('places the seam above a thumbnail that fades into view', () => {
   for (let y = 140; y < 205; y++)
     a.pixels.fill(250, (y + 120) * columns, (y + 120) * columns + 13)
   assert.ok(seam(a, b) < 260)
+})
+
+test('refine + track bridges brief obstructions and small bounces without splitting', async () => {
+  const readOccluded = async (t) => {
+    const dy = Math.round(t * 300)
+    if (t >= 0.54 && t <= 0.72) return { ...screen(0, 777), time: t }
+    return { ...screen(dy), time: t }
+  }
+  const sparseOcc = await Promise.all(
+    [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2].map(readOccluded)
+  )
+  const occ = track(await refine(sparseOcc, readOccluded))
+  assert.equal(occ.split, false)
+  assert.equal(occ.run.at(-1).offset, 360)
+
+  const readBounce = async (t) => {
+    const dy =
+      t <= 0.4
+        ? Math.round(t * 300)
+        : t <= 0.65
+          ? 105
+          : Math.round((t - 0.25) * 300)
+    return { ...screen(dy), time: t }
+  }
+  const sparseBounce = await Promise.all(
+    [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4].map(readBounce)
+  )
+  const bounced = track(await refine(sparseBounce, readBounce))
+  assert.equal(bounced.split, false)
+  assert.equal(bounced.run.at(-1).offset, 345)
+})
+
+test('intro animation does not starve fast scrolling later in the video', async () => {
+  const read = async (t) => {
+    if (t < 2.0) return { ...screen(0, Math.round(t * 1000)), time: t }
+    return { ...screen(Math.round((t - 2.0) * 1500)), time: t }
+  }
+  const times = Array.from({ length: 16 }, (_, i) => +(i * 0.2).toFixed(2))
+  const sparse = await Promise.all(times.map(read))
+  const { run, split } = track(await refine(sparse, read))
+  assert.equal(split, false)
+  assert.equal(run.at(-1).offset, 1500)
+})
+
+test('vertical borders and pillarboxed blank margins do not cause false zero or blank rejection', () => {
+  const card = (dy) => {
+    const pixels = Uint8Array.from({ length: h * columns }, (_, i) => {
+      const x = i % columns
+      if (x < 6 || x >= 42) return 220
+      if (x === 6 || x === 41) return 180
+      return 250
+    })
+    for (let row = 0; row < 4; row++) {
+      const barY = 160 + row * 50 - dy
+      if (barY >= 0 && barY < h - 4) {
+        for (let k = 0; k < 4; k++)
+          pixels.fill(80, (barY + k) * columns + 12, (barY + k) * columns + 36)
+      }
+    }
+    return pixels
+  }
+  assert.equal(displacement(card(0), card(80)), 80)
+
+  const letterbox = (dy) => {
+    const pixels = new Uint8Array(h * columns)
+    for (let y = 0; y < h; y++) {
+      for (let x = 14; x < 34; x++) {
+        const row = Math.floor((y + dy) / 4)
+        pixels[y * columns + x] =
+          Math.floor(
+            Math.sin((row * columns + x) * 12.9898) * 43758.5453
+          ) & 255
+      }
+    }
+    return pixels
+  }
+  assert.equal(displacement(letterbox(0), letterbox(90)), 90)
+})
+
+test('handles tall fixed headers/footers and very short video heights', () => {
+  const tallBars = (dy) => {
+    const pixels = new Uint8Array(h * columns).fill(250)
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < columns; x++) {
+        if (y < Math.floor(h * 0.26) || y >= Math.floor(h * 0.8)) {
+          if (y % 18 < 6 && x > 4 && x < 42 && x % 7 < 4)
+            pixels[y * columns + x] = 60
+        } else {
+          const gy = y + dy
+          const cardY = gy % 70
+          const cardId = Math.floor(gy / 70)
+          if ((cardY >= 12 && cardY < 20) || (cardY >= 30 && cardY < 38)) {
+            const hash = ((cardId * 31 + x * 17 + cardY) * 2654435761) >>> 24
+            if (x > 4 && x < 38 && hash > 140) pixels[y * columns + x] = 40
+          }
+        }
+      }
+    }
+    return pixels
+  }
+  assert.equal(displacement(tallBars(0), tallBars(60)), 60)
+  assert.equal(displacement(tallBars(0), tallBars(120)), 120)
+  assert.equal(displacement(tallBars(0), tallBars(180)), 180)
+
+  const hTiny = 120
+  const tiny = (dy) =>
+    Uint8Array.from({ length: hTiny * columns }, (_, i) => {
+      const y = Math.floor(i / columns)
+      const x = i % columns
+      const row = Math.floor((y + dy) / 2)
+      return (
+        Math.floor(Math.sin((row * columns + x) * 12.9898) * 43758.5453) & 255
+      )
+    })
+  assert.equal(displacement(tiny(0), tiny(45)), 45)
+})
+
+test('plan corrects accumulated rounding drift between non-adjacent keyframes', () => {
+  const makeFrame = (dy) =>
+    Uint8Array.from({ length: h * columns }, (_, i) => {
+      const y = Math.floor(i / columns)
+      const x = i % columns
+      return ((Math.floor((y + dy) / 2) * 31 + x * 17) * 19) & 255
+    })
+  const anchors = Array.from({ length: 11 }, (_, i) => ({
+    pixels: makeFrame(Math.round(i * 15.4)),
+    time: i * 0.2,
+    offset: i * 15,
+  }))
+  const segments = plan(anchors)
+  assert.equal(segments.at(-1).end, h + 154)
+})
+
+test('analyze honors AbortSignal and keeps settled end frame when a HUD pops up', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  await assert.rejects(
+    () =>
+      analyze([screen(0), screen(60)], async (t) => screen(t), {
+        signal: controller.signal,
+      }),
+    /Abort/
+  )
+
+  const cleanEnd = { ...screen(120), time: 0.6 }
+  const hudEnd = {
+    pixels: Uint8Array.from(cleanEnd.pixels),
+    time: 0.8,
+  }
+  // Simulate a recording stop HUD covering top 18% of the final frame.
+  hudEnd.pixels.fill(20, 0, Math.floor(h * 0.18) * columns)
+  const { run, split } = track([
+    { ...screen(0), time: 0 },
+    { ...screen(60), time: 0.2 },
+    cleanEnd,
+    hudEnd,
+  ])
+  assert.equal(split, false)
+  assert.equal(run.at(-1).time, 0.6)
 })
