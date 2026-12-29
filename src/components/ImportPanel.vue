@@ -138,8 +138,14 @@ function choose(files?: FileList | null) {
     </svg>
     <div v-if="processing" class="process" role="status">
       <h2>
-        {{ progress <= 70 ? '正在匹配滚动画面' : '正在拼接长图' }} ·
-        {{ progress }}%
+        {{
+          progress <= 70
+            ? '正在匹配滚动画面'
+            : progress < 97
+              ? '正在拼接长图'
+              : '正在导出 PNG'
+        }}
+        · {{ progress }}%
       </h2>
       <progress :value="progress" max="100" />
       <p class="filename">{{ name }}</p>

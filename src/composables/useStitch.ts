@@ -11,6 +11,7 @@ export function useStitch() {
 
   function reset() {
     controller?.abort()
+    controller = undefined
     result.value = undefined
     error.value = ''
     progress.value = 0
